@@ -1,4 +1,4 @@
-"""Contrôles sur mesure de QR Maker : sélecteur de type, segments, pastilles de couleur,
+"""Contrôles sur mesure de Qodulo : sélecteur de type, segments, pastilles de couleur,
 zone de dépôt du logo, interrupteur, notices et notification (toast)."""
 from PyQt6.QtWidgets import (
     QWidget, QPushButton, QComboBox, QCheckBox, QFrame, QLabel, QHBoxLayout,

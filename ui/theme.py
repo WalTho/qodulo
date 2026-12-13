@@ -151,12 +151,12 @@ def next_theme(name: str) -> str:
 # ── Préférences (QSettings) ──────────────────────────────────────────────────
 
 def settings() -> QSettings:
-    """Registre Windows par défaut ; QR_MAKER_CONFIG=<dossier> force un fichier .ini (tests)."""
-    d = os.environ.get("QR_MAKER_CONFIG")
+    """Registre Windows par défaut ; QODULO_CONFIG=<dossier> force un fichier .ini (tests)."""
+    d = os.environ.get("QODULO_CONFIG")
     if d:
         os.makedirs(d, exist_ok=True)
-        return QSettings(os.path.join(d, "qr_maker.ini"), QSettings.Format.IniFormat)
-    return QSettings("QRMaker", "QR Maker")
+        return QSettings(os.path.join(d, "qodulo.ini"), QSettings.Format.IniFormat)
+    return QSettings("Qodulo", "Qodulo")
 
 
 def saved_theme() -> str:

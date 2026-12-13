@@ -1,4 +1,4 @@
-# QR Maker — DESIGN (this app only)
+# Qodulo — DESIGN (this app only)
 
 ## Direction contract
 - **THESIS.** "Atelier prune": a friendly workshop table. The QR code sits like a printed card on a deep plum stage, lit
@@ -53,7 +53,7 @@ Every painted control is focusable with a visible ring (keyboard focus only), ar
 explicit tab order (`MainWindow._setup_tab_order`). Contrast: muted text 6:1+ on ground, warn/error text >= 5:1.
 
 ## Finish pass (2026-12-13)
-- **Theme**: QSettings key `theme` (registry; `QR_MAKER_CONFIG=<dir>` forces an .ini for tests). First run follows the OS
+- **Theme**: QSettings key `theme` (registry; `QODULO_CONFIG=<dir>` forces an .ini for tests). First run follows the OS
   colour scheme and keeps following it live until the user picks one (menu or button); the explicit choice is then stored.
   The app also sets a theme QPalette and forces the Fusion style (via `_UiStyle`), so dialogs, popups and the colour dialog
   match; Qt's own strings are loaded in French when available. Added tokens: `placeholder` (>= 4.5:1), `edge` (field outline, >= 3:1).

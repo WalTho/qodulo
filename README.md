@@ -1,25 +1,27 @@
 <div align="center">
 
-# QR Maker
+# Qodulo
 
 **Des QR codes qui vous ressemblent.**
 *Offline desktop QR code generator: 8 content types, custom styles, central logo, PNG and SVG export.*
 
+[![CI](https://github.com/WalTho/qodulo/actions/workflows/ci.yml/badge.svg)](https://github.com/WalTho/qodulo/actions/workflows/ci.yml)
+[![Dernière version](https://img.shields.io/github/v/release/WalTho/qodulo?style=flat-square&color=b08d57&label=version)](https://github.com/WalTho/qodulo/releases/latest)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyQt6](https://img.shields.io/badge/PyQt6-GUI-41CD52?style=flat-square&logo=qt&logoColor=white)
 ![Hors ligne](https://img.shields.io/badge/100%25-hors%20ligne-b08d57?style=flat-square)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-b08d57?style=flat-square&logo=buymeacoffee&logoColor=0a110e)](https://buymeacoffee.com/walto)
 
-<img src="docs/screenshots/01-light.png" alt="QR Maker, thème clair" width="860">
+<img src="docs/screenshots/01-light.png" alt="Qodulo, thème clair" width="860">
 
 </div>
 
 ---
 
-## Pourquoi QR Maker ?
+## Pourquoi Qodulo ?
 
 Les générateurs de QR codes en ligne envoient vos données à un serveur, ajoutent de la publicité
-ou réclament un abonnement. **QR Maker tourne sur votre ordinateur, sans aucune requête réseau** :
+ou réclament un abonnement. **Qodulo tourne sur votre ordinateur, sans aucune requête réseau** :
 le mot de passe WiFi, la carte de visite ou le lien d'un client ne quittent jamais votre machine.
 
 - **8 types de contenu** : lien / texte, appel, SMS, e-mail, contact (vCard), WiFi, lieu (GPS), événement (iCal).
@@ -36,11 +38,21 @@ le mot de passe WiFi, la carte de visite ou le lien d'un client ne quittent jama
 | **Thème sombre** | **Fenêtre étroite** |
 | <img src="docs/screenshots/04-dark.png" alt="Thème sombre" width="420"> | <img src="docs/screenshots/05-narrow.png" alt="Fenêtre étroite" width="420"> |
 
-## Installation
+## Télécharger
+
+La [dernière version](https://github.com/WalTho/qodulo/releases/latest) contient, pour chaque publication :
+
+- **`Qodulo-…-windows.zip`** : l'application prête à l'emploi. Décompressez le dossier entier, lancez `Qodulo.exe`. Aucune installation, aucune connexion.
+- **`qodulo-…-source.zip`** : le code source.
+- **`SHA256SUMS.txt`** : les sommes de contrôle pour vérifier vos téléchargements.
+
+Sur macOS et Linux, lancez l'application depuis le code source (ci-dessous).
+
+## Installation depuis le code source
 
 ```bash
-git clone https://github.com/WalTho/qr_maker.git
-cd qr_maker
+git clone https://github.com/WalTho/qodulo.git
+cd qodulo
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/macOS : source .venv/bin/activate)
 pip install -r requirements.txt
@@ -111,15 +123,15 @@ Lancer depuis un dossier de build **en dehors** de l'application :
 ```bash
 pip install pyinstaller
 mkdir ../_build && cd ../_build
-pyinstaller --noconfirm --noconsole --name "QR Maker" --icon ../qr_maker/assets/icon.ico --add-data "../qr_maker/assets;assets" ../qr_maker/main.py
+pyinstaller --noconfirm --noconsole --name "Qodulo" --icon ../qodulo/assets/icon.ico --paths ../qodulo --add-data "../qodulo/assets;assets" ../qodulo/main.py
 ```
 
-Résultat : `dist/QR Maker/QR Maker.exe` (~83 Mo, dossier à distribuer en entier).
+Résultat : `dist/Qodulo/Qodulo.exe` (~83 Mo, dossier à distribuer en entier).
 
 ## Structure
 
 ```
-qr_maker/
+qodulo/
 ├── main.py                # Point d'entrée
 ├── assets/                # Icône, pictogrammes, polices (Figtree, Bricolage Grotesque, licence OFL)
 ├── ui/                    # Fenêtre, thème (QSS), formulaires, aperçu, personnalisation, dialogues

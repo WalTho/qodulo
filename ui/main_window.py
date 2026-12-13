@@ -1,4 +1,4 @@
-"""Fenêtre principale de QR Maker."""
+"""Fenêtre principale de Qodulo."""
 
 import os
 from PyQt6.QtWidgets import (
@@ -39,7 +39,7 @@ class MainWindow(QMainWindow):
         theme.load_fonts()
         theme.set_theme(theme.initial_theme())  # choix mémorisé, sinon préférence du système
         theme.apply_palette()
-        self.setWindowTitle("QR Maker")
+        self.setWindowTitle("Qodulo")
         self.setWindowIcon(app_icon())
         self.setMinimumSize(880, 600)
         self.setAcceptDrops(True)
@@ -98,7 +98,7 @@ class MainWindow(QMainWindow):
         head.addWidget(BrandMark(38))
         names = QVBoxLayout()
         names.setSpacing(0)
-        title = QLabel("QR Maker")
+        title = QLabel("Qodulo")
         title.setObjectName("appTitle")
         sub = QLabel("Des QR codes qui vous ressemblent")
         self._subtitle = sub
@@ -225,7 +225,7 @@ class MainWindow(QMainWindow):
         self.act_folder = act("Choisir un dossier de travail…", "Ctrl+O", self._pick_folder)
         self.act_logo = act("Choisir un logo…", "Ctrl+L", self.customizer._pick_logo)
         act_quit = act("Quitter", "Ctrl+Q", self.close)
-        act_about = act("À propos de QR Maker", "", self._about)
+        act_about = act("À propos de Qodulo", "", self._about)
 
         mb = self.menuBar()
         m_file = mb.addMenu("&Fichier")
@@ -542,8 +542,8 @@ class MainWindow(QMainWindow):
 
     def _about(self):
         QMessageBox.about(
-            self, "À propos de QR Maker",
-            f"<b>QR Maker</b> v{APP_VERSION}<br>Générateur de QR codes multiformat (PyQt6).<br><br>"
+            self, "À propos de Qodulo",
+            f"<b>Qodulo</b> v{APP_VERSION}<br>Générateur de QR codes multiformat (PyQt6).<br><br>"
             "Raccourcis : Ctrl+S enregistrer (PNG ou SVG, selon le format choisi) · "
             "Ctrl+Maj+S enregistrer sous · Ctrl+C copier l'image "
             "(Ctrl+Maj+C si un texte est sélectionné dans un champ) · Ctrl+O dossier · Ctrl+L logo · "

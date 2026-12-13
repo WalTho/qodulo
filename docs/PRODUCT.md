@@ -1,4 +1,4 @@
-# QR Maker — PRODUCT (this app only; unrelated to the portfolio site's root PRODUCT.md)
+# Qodulo — PRODUCT (this app only; unrelated to the portfolio site's root PRODUCT.md)
 
 **What it is.** A small native desktop tool (PyQt6, French UI) that turns a link, phone number, SMS, e-mail, contact card,
 Wi-Fi, place or calendar event into a QR code, previews it live and exports PNG or SVG.
