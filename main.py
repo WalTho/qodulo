@@ -9,10 +9,11 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PyQt6.QtWidgets import QApplication, QMessageBox
-from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import Qt
 
 from ui.main_window import MainWindow, APP_VERSION
 from ui.theme import resource_path
+from ui.widgets import app_icon
 
 
 def _excepthook(exc_type, exc, tb):
@@ -24,10 +25,18 @@ def _excepthook(exc_type, exc, tb):
 
 
 def main():
+    # Échelle fractionnaire fidèle (125 %, 150 %…) : textes et dessins restent nets.
+    QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    if sys.platform == "win32":  # icône de la barre des tâches propre à l'app
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("QRMaker.App")
+        except Exception:
+            pass
     app = QApplication(sys.argv)
     app.setApplicationName("QR Maker")
     app.setApplicationVersion(APP_VERSION)
-    app.setWindowIcon(QIcon(resource_path("assets", "icon.png")))
+    app.setWindowIcon(app_icon())
     sys.excepthook = _excepthook
     window = MainWindow()
     window.show()

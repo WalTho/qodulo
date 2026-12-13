@@ -1,109 +1,151 @@
-# QR Maker — Python / PyQt6
+<div align="center">
 
-Générateur de QR codes multiformat avec aperçu en direct, interface sombre et export PNG.
-Fonctionne hors ligne : aucune requête réseau.
+# QR Maker
+
+**Des QR codes qui vous ressemblent.**
+*Offline desktop QR code generator: 8 content types, custom styles, central logo, PNG and SVG export.*
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![PyQt6](https://img.shields.io/badge/PyQt6-GUI-41CD52?style=flat-square&logo=qt&logoColor=white)
+![Hors ligne](https://img.shields.io/badge/100%25-hors%20ligne-b08d57?style=flat-square)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-b08d57?style=flat-square&logo=buymeacoffee&logoColor=0a110e)](https://buymeacoffee.com/walto)
+
+<img src="docs/screenshots/01-light.png" alt="QR Maker, thème clair" width="860">
+
+</div>
+
+---
+
+## Pourquoi QR Maker ?
+
+Les générateurs de QR codes en ligne envoient vos données à un serveur, ajoutent de la publicité
+ou réclament un abonnement. **QR Maker tourne sur votre ordinateur, sans aucune requête réseau** :
+le mot de passe WiFi, la carte de visite ou le lien d'un client ne quittent jamais votre machine.
+
+- **8 types de contenu** : lien / texte, appel, SMS, e-mail, contact (vCard), WiFi, lieu (GPS), événement (iCal).
+- **Aperçu en direct** pendant la saisie, avec validation claire des champs.
+- **Personnalisation complète** : couleurs, forme des modules, logo au centre, fond transparent.
+- **Export PNG ou SVG** (vectoriel, un seul tracé), copie dans le presse-papiers.
+- **Thème clair et sombre** (Ctrl+T), interface adaptative jusqu'à 900 px de large.
+
+## Aperçu
+
+| Wi-Fi | Contact (vCard) |
+|:---:|:---:|
+| <img src="docs/screenshots/02-wifi.png" alt="QR code WiFi" width="420"> | <img src="docs/screenshots/03-vcard.png" alt="QR code vCard" width="420"> |
+| **Thème sombre** | **Fenêtre étroite** |
+| <img src="docs/screenshots/04-dark.png" alt="Thème sombre" width="420"> | <img src="docs/screenshots/05-narrow.png" alt="Fenêtre étroite" width="420"> |
 
 ## Installation
 
 ```bash
+git clone https://github.com/WalTho/qr_maker.git
+cd qr_maker
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/macOS : source .venv/bin/activate)
 pip install -r requirements.txt
-```
-
-## Lancement
-
-```bash
 python main.py
 ```
 
 ## Fonctionnalités
 
 ### Types de QR codes
+
 | Type | Exemple de sortie |
 |------|-------------------|
-| URL / Texte | `https://example.com` (ou texte libre multi-lignes) |
-| Téléphone | `tel:+33600000000` |
+| Lien / Texte | `https://example.com` (ou texte libre multi-lignes) |
+| Appel | `tel:+33600000000` |
 | SMS | `sms:+33600000000?body=Bonjour` |
-| Email | `mailto:x@y.com?subject=Objet` |
-| vCard (Contact) | `BEGIN:VCARD…` (caractères spéciaux échappés) |
-| WiFi | `WIFI:T:WPA;S:MonReseau;P:MotDePasse;;` (`;` `,` `:` `\` échappés, réseau ouvert « nopass » géré) |
-| GPS | `geo:48.8566,2.3522` |
-| Événement iCal | `BEGIN:VCALENDAR…` (heure locale, journée entière si seule la date est saisie) |
+| E-mail | `mailto:x@y.com?subject=Objet` |
+| Contact (vCard) | `BEGIN:VCARD…` (caractères spéciaux échappés) |
+| WiFi | `WIFI:T:WPA;S:MonReseau;P:MotDePasse;;` (caractères spéciaux échappés, réseau ouvert géré) |
+| Lieu (GPS) | `geo:48.8566,2.3522` |
+| Événement (iCal) | `BEGIN:VCALENDAR…` (heure locale, journée entière si seule la date est saisie) |
 
-Les saisies sont validées : un message clair s'affiche sous le sélecteur de type
-(email, numéro, coordonnées, dates, mot de passe WPA 8–63 caractères…) et le QR
-n'est pas généré tant que le contenu est invalide.
+Les saisies sont validées : un message clair s'affiche (e-mail, numéro, coordonnées, dates,
+mot de passe WPA 8-63 caractères…) et le QR code n'est pas généré tant que le contenu est invalide.
 
 ### Personnalisation
-- Taille (64–1024 px) et marge
+
+- Taille (64-1024 px) et marge
 - Niveau de correction d'erreur (L / M / Q / H)
 - Couleur des modules et du fond, fond transparent (aperçu sur damier)
-- Style des modules : carré, arrondi, cercle, carré espacé, barres horizontales / verticales
-- Logo au centre (PNG, JPG, WEBP, BMP, GIF), taille (max 30 %) et opacité ;
-  glisser-déposer d'une image n'importe où sur la fenêtre. Le niveau H est
-  appliqué automatiquement avec un logo.
-- Bouton « Réinitialiser »
+- Forme des modules : carré, arrondi, rond, espacé, barres horizontales / verticales
+- Logo au centre (PNG, JPG, WEBP, BMP, GIF), taille (30 % max) et opacité, par glisser-déposer
+  n'importe où sur la fenêtre. Le niveau H est appliqué automatiquement avec un logo.
 
 ### Aides à la lisibilité
-L'aperçu signale, sans bloquer : contraste insuffisant ou couleurs inversées,
-fond transparent, marge < 4 modules, taille trop petite pour le contenu,
-styles en barres (moins robustes), contenu trop long (message d'erreur).
+
+L'aperçu avertit, sans bloquer : contraste insuffisant ou couleurs inversées, fond transparent,
+marge inférieure à 4 modules, taille trop petite pour le contenu, styles en barres (moins tolérants).
+Les trois repères carrés restent pleins dans tous les styles.
 
 ### Export
-- **Ctrl+S** : enregistre le PNG (directement dans le dossier de travail s'il est choisi, sinon dialogue)
-- **Ctrl+Maj+S** : enregistrer sous… (choix de l'emplacement)
-- **Ctrl+C** : copie l'image dans le presse-papiers (Ctrl+Maj+C si le focus est dans un champ texte avec sélection)
-- Les fichiers existants ne sont jamais écrasés en mode dossier (suffixe `_1`, `_2`…)
-- Export PNG uniquement (pas de SVG)
 
-### Dossier de travail et surveillance
-Le dossier choisi dans la colonne de gauche sert à l'export direct **et** est surveillé :
-tout fichier `.txt` qui y est déposé (ou renommé en `.txt`) est lu (UTF-8 ou Latin-1,
-64 Ko max) et remplit automatiquement le formulaire du bon type.
+- **PNG** (raster) ou **SVG** (vectoriel : un seul tracé, couleurs et style respectés, logo intégré).
+- **Ctrl+S** enregistre dans le format courant, **Ctrl+Maj+S** ouvre « Enregistrer sous… ».
+- **Ctrl+C** copie l'image (**Ctrl+Maj+C** si un champ texte a une sélection).
+- Les fichiers existants ne sont jamais écrasés en mode dossier (suffixe `_1`, `_2`…).
 
-## Vérification
+### Dossier de travail surveillé
 
-Les QR générés ont été décodés avec OpenCV (`QRCodeDetectorAruco` / `QRCodeDetector`) :
-tous les types, les 6 styles, les 4 niveaux de correction, couleurs, fond transparent,
-logo (jusqu'à 30 %), tailles de 64 à 1024 px. Les scripts de test ne sont pas livrés
-avec l'application. Un décodage OpenCV n'est pas un scan sur téléphone :
-testez toujours avec votre lecteur avant d'imprimer.
+Le dossier choisi sert à l'export direct **et** est surveillé : tout fichier `.txt` qui y est déposé
+est lu (UTF-8 ou Latin-1, 64 Ko max) et remplit automatiquement le formulaire du bon type.
 
-## Créer un exécutable (non testé ici)
+## Tests
+
+```bash
+pip install opencv-python-headless numpy      # facultatif : active les tests de décodage
+python tests/run_tests.py                     # code de sortie 0 = tout passe
+```
+
+Les tests couvrent les constructeurs de contenu, le rendu PNG/SVG, le décodage OpenCV de chaque style,
+niveau de correction et taille, le logo, le fond transparent, l'export et les raccourcis clavier
+(`QT_QPA_PLATFORM=offscreen` est positionné automatiquement). Un décodage OpenCV n'est pas un scan
+sur téléphone : testez toujours avec votre lecteur avant d'imprimer.
+
+## Créer un exécutable (testé : PyInstaller 6.22, Python 3.10, Windows)
+
+Lancer depuis un dossier de build **en dehors** de l'application :
 
 ```bash
 pip install pyinstaller
-pyinstaller --noconsole --name "QR Maker" --icon assets/icon.ico --add-data "assets;assets" main.py
+mkdir ../_build && cd ../_build
+pyinstaller --noconfirm --noconsole --name "QR Maker" --icon ../qr_maker/assets/icon.ico --add-data "../qr_maker/assets;assets" ../qr_maker/main.py
 ```
-(Sous Linux/macOS, remplacer `;` par `:` dans `--add-data`.)
+
+Résultat : `dist/QR Maker/QR Maker.exe` (~83 Mo, dossier à distribuer en entier).
 
 ## Structure
 
 ```
 qr_maker/
 ├── main.py                # Point d'entrée
-├── requirements.txt
-├── assets/                # Icône et pictogrammes du thème
-├── ui/
-│   ├── main_window.py     # Fenêtre, menus, raccourcis, glisser-déposer
-│   ├── theme.py           # Feuille de style sombre (QSS)
-│   ├── qr_value_input.py  # Sélecteur de type + formulaires + validation
-│   ├── qr_preview.py      # Aperçu, copie, export PNG
-│   └── qr_customizer.py   # Panneau de personnalisation
-├── qr_types/
-│   └── type_widgets.py    # Formulaires par type
-└── utils/
-    ├── qr_builder.py      # Construction / validation / analyse des chaînes QR
-    ├── qr_render.py       # Rendu image (Pillow + qrcode), avertissements
-    └── folder_watcher.py  # Surveillance de dossier (watchdog)
+├── assets/                # Icône, pictogrammes, polices (Figtree, Bricolage Grotesque, licence OFL)
+├── ui/                    # Fenêtre, thème (QSS), formulaires, aperçu, personnalisation, dialogues
+├── qr_types/              # Formulaires par type de contenu
+├── utils/                 # Construction/validation des chaînes, rendu PNG/SVG, surveillance de dossier
+├── tests/run_tests.py     # Tests automatiques
+└── docs/                  # Notes de conception et de produit, captures d'écran
 ```
-
-## Dépendances
 
 | Paquet | Rôle |
 |--------|------|
 | `PyQt6` | Interface graphique |
-| `qrcode[pil]` | Génération QR |
+| `qrcode[pil]` | Génération des QR codes |
 | `Pillow` | Rendu, couleurs, logo |
 | `watchdog` | Surveillance de dossier |
+
+---
+
+<div align="center">
+
+### Ce projet vous est utile ?
+
+Il est gratuit et sans publicité. Si vous voulez soutenir son développement :
+
+[![Buy Me a Coffee](https://img.shields.io/badge/☕%20Offrez%20moi%20un%20caf%C3%A9-b08d57?style=for-the-badge&logoColor=0a110e)](https://buymeacoffee.com/walto)
+
+Fait par [Thomas Flament](https://github.com/WalTho), développeur web full-stack et UI/UX freelance.
+
+</div>

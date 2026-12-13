@@ -3,21 +3,23 @@
 import os
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QSlider, QSpinBox,
-    QDoubleSpinBox, QComboBox, QPushButton, QColorDialog, QFileDialog,
-    QGroupBox, QCheckBox, QScrollArea, QFrame
+    QDoubleSpinBox, QFileDialog, QScrollArea, QFrame, QPushButton
 )
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPixmap
+from PyQt6.QtGui import QPixmap
 
 from utils.qr_render import MAX_LOGO_PCT
+from ui import dialogs
+from ui.widgets import SoftCombo, SwatchPicker, DropZone, Switch, IconButton, ShapePicker
 
+# (clé, libellé court de la tuile, description de l'info-bulle)
 MODULE_STYLES = [
-    ("square",        "Carré"),
-    ("rounded",       "Arrondi"),
-    ("circle",        "Cercle"),
-    ("gapped-square", "Carré espacé"),
-    ("horizontal",    "Barres horizontales"),
-    ("vertical",      "Barres verticales"),
+    ("square",        "Carré",      "Points carrés : la forme la plus fiable au scan."),
+    ("rounded",       "Arrondi",    "Points aux coins arrondis."),
+    ("circle",        "Rond",       "Points ronds, un peu plus aérés."),
+    ("gapped-square", "Espacé",     "Carrés séparés par un petit espace."),
+    ("horizontal",    "Horizontal",   "Barres horizontales. Moins fiable : gardez une marge d'au moins 4 modules."),
+    ("vertical",      "Vertical",   "Barres verticales. Moins fiable : gardez une marge d'au moins 4 modules."),
 ]
 ERROR_LEVELS = [
     ("L", "L — 7 % (compact)"),
@@ -31,39 +33,10 @@ IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
 DEFAULTS = {"size": 300, "margin": 4, "ec": "M", "fg": "#000000", "bg": "#FFFFFF",
             "style": "square", "logo_pct": 20, "logo_opacity": 1.0}
 
-
-class ColorButton(QPushButton):
-    color_changed = pyqtSignal(str)
-
-    def __init__(self, initial_color="#000000", title="Choisir une couleur", parent=None):
-        super().__init__(parent)
-        self._color = initial_color
-        self._title = title
-        self.setFixedSize(40, 28)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._update_style()
-        self.clicked.connect(self._pick_color)
-
-    def _update_style(self):
-        self.setStyleSheet(
-            f"QPushButton {{ background-color: {self._color}; border: 2px solid #5a6072; border-radius: 6px; }}"
-            f"QPushButton:hover, QPushButton:focus {{ border-color: #4c6fff; }}"
-            f"QPushButton:disabled {{ border-color: #2e323d; }}"
-        )
-        self.setToolTip(f"{self._title} ({self._color.upper()})")
-
-    def _pick_color(self):
-        c = QColorDialog.getColor(QColor(self._color), self, self._title)
-        if c.isValid():
-            self.set_color(c.name())
-            self.color_changed.emit(self._color)
-
-    def color(self) -> str:
-        return self._color
-
-    def set_color(self, color: str):
-        self._color = color
-        self._update_style()
+FG_PRESETS = [("#000000", "Noir"), ("#2B1836", "Prune"), ("#0B3C5D", "Bleu nuit"),
+              ("#1B5E3B", "Vert forêt"), ("#8C1D40", "Baie"), ("#B34700", "Rouille")]
+BG_PRESETS = [("#FFFFFF", "Blanc"), ("#FFF4C2", "Beurre"), ("#FDE2E4", "Rose poudré"),
+              ("#E3F2EA", "Menthe"), ("#E5EEFF", "Ciel"), ("#F1EDE6", "Lin")]
 
 
 class SliderSpinRow(QWidget):
@@ -74,18 +47,16 @@ class SliderSpinRow(QWidget):
         self._step = step
         self._decimals = decimals
         self._updating = False
-        layout = QHBoxLayout(self)
+        layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(8)
+        layout.setSpacing(2)
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
 
         lbl = QLabel(label)
-        lbl.setMinimumWidth(70)
-        layout.addWidget(lbl)
-
-        self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.setMinimum(round(min_v / step))
-        self.slider.setMaximum(round(max_v / step))
-        layout.addWidget(self.slider, 1)
+        lbl.setObjectName("sliderLabel")
+        top.addWidget(lbl)
+        top.addStretch()
 
         if decimals > 0:
             self.spin = QDoubleSpinBox()
@@ -94,12 +65,23 @@ class SliderSpinRow(QWidget):
         else:
             self.spin = QSpinBox()
             self.spin.setSingleStep(int(step))
+        self.spin.setObjectName("valuePill")
         self.spin.setRange(min_v, max_v)
         self.spin.setSuffix(suffix)
         self.spin.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         self.spin.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.spin.setFixedWidth(78)
-        layout.addWidget(self.spin)
+        self.spin.setFixedWidth(80)
+        self.spin.setAccessibleName(label)
+        top.addWidget(self.spin)
+        layout.addLayout(top)
+
+        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider.setMinimum(round(min_v / step))
+        self.slider.setMaximum(round(max_v / step))
+        self.slider.setAccessibleName(label)
+        self.slider.setCursor(Qt.CursorShape.PointingHandCursor)
+        layout.addWidget(self.slider)
+        lbl.setBuddy(self.slider)
 
         for w in (lbl, self.slider, self.spin):
             w.setToolTip(tip)
@@ -135,7 +117,7 @@ class SliderSpinRow(QWidget):
 
 class QrCustomizerPanel(QWidget):
     options_changed = pyqtSignal(dict)
-    message = pyqtSignal(str)  # message d'état / d'erreur pour la barre d'état
+    message = pyqtSignal(str)  # message d'état / d'erreur pour les notifications
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -151,14 +133,13 @@ class QrCustomizerPanel(QWidget):
         head = QWidget()
         head.setObjectName("panelBg")
         hl = QHBoxLayout(head)
-        hl.setContentsMargins(16, 14, 12, 6)
-        title = QLabel("PERSONNALISATION")
-        title.setObjectName("sectionTitle")
+        hl.setContentsMargins(22, 20, 14, 10)
+        title = QLabel("Personnaliser")
+        title.setObjectName("heading")
         hl.addWidget(title)
         hl.addStretch()
-        self.reset_btn = QPushButton("Réinitialiser")
+        self.reset_btn = IconButton("reset", "Réinitialiser", role="muted", bg="panel", size=14)
         self.reset_btn.setObjectName("linkBtn")
-        self.reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reset_btn.setToolTip("Revenir aux réglages par défaut (le logo est retiré)")
         self.reset_btn.clicked.connect(self.reset)
         hl.addWidget(self.reset_btn)
@@ -167,6 +148,7 @@ class QrCustomizerPanel(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.viewport().setObjectName("panelBg")
         outer.addWidget(scroll, 1)
@@ -174,115 +156,120 @@ class QrCustomizerPanel(QWidget):
         container = QWidget()
         container.setObjectName("panelBg")
         layout = QVBoxLayout(container)
-        layout.setSpacing(6)
-        layout.setContentsMargins(12, 0, 12, 12)
+        layout.setSpacing(0)
+        layout.setContentsMargins(22, 4, 14, 22)
         scroll.setWidget(container)
 
+        # Couleurs (en premier : c'est ce qu'on change le plus souvent)
+        grp = self._group("Couleurs", layout)
+        self.fg_color = SwatchPicker(FG_PRESETS, DEFAULTS["fg"], "Couleur des modules")
+        self.bg_color = SwatchPicker(BG_PRESETS, DEFAULTS["bg"], "Couleur du fond")
+        for label, btn in (("Modules", self.fg_color), ("Fond", self.bg_color)):
+            lbl = QLabel(label)
+            lbl.setObjectName("sliderLabel")
+            lbl.setBuddy(btn)
+            grp.addWidget(lbl)
+            grp.addWidget(btn)
+            btn.color_changed.connect(self._emit)
+        self.transparent_bg = Switch("Fond transparent")
+        self.transparent_bg.setToolTip("Exporte en PNG (canal alpha) ou en SVG sans fond. À placer sur un fond clair uni.")
+        self.transparent_bg.toggled.connect(self._on_transparent)
+        grp.addWidget(self.transparent_bg)
+
+        # Style
+        grp = self._group("Forme des modules", layout)
+        self.module_style = ShapePicker(MODULE_STYLES, cols=3)
+        self.module_style.changed.connect(self._emit)
+        grp.addWidget(self.module_style)
+
         # Dimensions
-        grp = self._group("DIMENSIONS")
-        self.size_row = SliderSpinRow("Taille", 64, 1024, 1, suffix=" px",
+        grp = self._group("Dimensions", layout)
+        self.size_row = SliderSpinRow("Taille de l'image", 64, 1024, 1, suffix=" px",
                                       tip="Taille de l'image exportée en pixels (64 à 1024).")
-        self.margin_row = SliderSpinRow("Marge", 0, 30, 1, suffix="",
-                                        tip="Zone blanche autour du code, en modules. 4 minimum recommandé.")
+        self.margin_row = SliderSpinRow("Marge", 0, 30, 1, suffix=" mod.",
+                                        tip="Zone vide autour du code, en modules. 4 minimum recommandé.")
         for r in (self.size_row, self.margin_row):
             r.value_changed.connect(self._emit)
-            grp.layout().addWidget(r)
-        layout.addWidget(grp)
+            grp.addWidget(r)
 
         # Correction d'erreur
-        grp = self._group("CORRECTION D'ERREUR")
-        self.ec_combo = self._combo()
+        grp = self._group("Robustesse", layout)
+        self.ec_combo = SoftCombo()
+        self.ec_combo.setAccessibleName("Correction d'erreur")
         for key, label in ERROR_LEVELS:
             self.ec_combo.addItem(label, key)
         self.ec_combo.setToolTip("Part du code qui peut être abîmée tout en restant lisible.\n"
                                  "Plus c'est élevé, plus le code est dense.")
         self.ec_combo.currentIndexChanged.connect(self._emit)
-        grp.layout().addWidget(self.ec_combo)
-        layout.addWidget(grp)
-
-        # Couleurs
-        grp = self._group("COULEURS")
-        self.fg_color = ColorButton("#000000", "Couleur des modules")
-        self.bg_color = ColorButton("#FFFFFF", "Couleur du fond")
-        for label, btn in (("Modules", self.fg_color), ("Fond", self.bg_color)):
-            row = QHBoxLayout()
-            lbl = QLabel(label)
-            row.addWidget(lbl)
-            row.addStretch()
-            row.addWidget(btn)
-            btn.color_changed.connect(self._emit)
-            grp.layout().addLayout(row)
-        self.transparent_bg = QCheckBox("Fond transparent")
-        self.transparent_bg.setToolTip("Exporte un PNG avec canal alpha. À placer sur un fond clair uni.")
-        self.transparent_bg.toggled.connect(self._on_transparent)
-        grp.layout().addWidget(self.transparent_bg)
-        layout.addWidget(grp)
-
-        # Style
-        grp = self._group("STYLE DES MODULES")
-        self.module_style = self._combo()
-        for key, label in MODULE_STYLES:
-            self.module_style.addItem(label, key)
-        self.module_style.setToolTip("Forme des points du QR code.\n"
-                                     "« Carré » est le plus fiable au scan.")
-        self.module_style.currentIndexChanged.connect(self._emit)
-        grp.layout().addWidget(self.module_style)
-        layout.addWidget(grp)
+        grp.addWidget(self.ec_combo)
+        note = QLabel("Correction d'erreur : plus elle est haute, plus le code reste lisible abîmé.")
+        note.setObjectName("hint")
+        note.setWordWrap(True)
+        grp.addWidget(note)
 
         # Logo
-        grp = self._group("LOGO AU CENTRE")
-        self.logo_preview = QLabel("Glissez une image ici\nou cliquez sur « Choisir… »")
-        self.logo_preview.setObjectName("logoPreview")
-        self.logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.logo_preview.setFixedHeight(84)
-        grp.layout().addWidget(self.logo_preview)
+        grp = self._group("Logo au centre", layout, last=True)
+        self.logo_preview = DropZone()
+        self.logo_preview.clicked.connect(self._pick_logo)
+        grp.addWidget(self.logo_preview)
 
         btn_row = QHBoxLayout()
-        self.select_logo_btn = QPushButton("Choisir…")
-        self.select_logo_btn.setToolTip("PNG, JPG, WEBP, BMP ou GIF")
+        btn_row.setSpacing(8)
+        self.select_logo_btn = IconButton("image", "Choisir…", role="ink", bg="panel", size=16)
+        self.select_logo_btn.setToolTip("PNG, JPG, WEBP, BMP ou GIF (Ctrl+L)")
         self.select_logo_btn.clicked.connect(self._pick_logo)
-        self.clear_logo_btn = QPushButton("Retirer")
+        self.clear_logo_btn = IconButton("x", "Retirer", role="ink", bg="panel", size=16)
         self.clear_logo_btn.clicked.connect(self._clear_logo)
         self.clear_logo_btn.setEnabled(False)
-        btn_row.addWidget(self.select_logo_btn)
-        btn_row.addWidget(self.clear_logo_btn)
-        grp.layout().addLayout(btn_row)
+        btn_row.addWidget(self.select_logo_btn, 1)
+        btn_row.addWidget(self.clear_logo_btn, 1)
+        grp.addLayout(btn_row)
 
         self.logo_size_row = SliderSpinRow(
-            "Taille", 5, round(MAX_LOGO_PCT * 100), 1, suffix=" %",
+            "Taille du logo", 5, round(MAX_LOGO_PCT * 100), 1, suffix=" %",
             tip=f"Part de la largeur du QR occupée par le logo (max {round(MAX_LOGO_PCT * 100)} % "
                 "pour rester lisible).")
         self.logo_opacity_row = SliderSpinRow("Opacité", 0.1, 1.0, 0.05, decimals=2,
                                               tip="Transparence du logo.")
         for r in (self.logo_size_row, self.logo_opacity_row):
             r.value_changed.connect(self._emit)
-            grp.layout().addWidget(r)
-        hint = QLabel("Avec un logo, le niveau de correction H est appliqué automatiquement.")
-        hint.setObjectName("hint")
-        hint.setWordWrap(True)
-        grp.layout().addWidget(hint)
-        layout.addWidget(grp)
+            grp.addWidget(r)
+        self.logo_hint = QLabel("Avec un logo, le niveau de correction H est appliqué automatiquement.")
+        self.logo_hint.setObjectName("hint")
+        self.logo_hint.setWordWrap(True)
+        grp.addWidget(self.logo_hint)
         layout.addStretch()
 
         self._apply_defaults()
+        self._sync_logo_enabled()
 
-    @staticmethod
-    def _combo() -> QComboBox:
-        cb = QComboBox()
-        cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        cb.setMinimumContentsLength(8)
-        return cb
-
-    def _group(self, title: str) -> QGroupBox:
-        grp = QGroupBox(title)
-        lay = QVBoxLayout(grp)
-        lay.setSpacing(8)
-        return grp
+    def _group(self, title: str, parent_layout, last=False) -> QVBoxLayout:
+        """Section : titre + contenu ; un filet fin sépare les sections."""
+        parent_layout.addSpacing(14)
+        lbl = QLabel(title)
+        lbl.setObjectName("sectionTitle")
+        parent_layout.addWidget(lbl)
+        parent_layout.addSpacing(8)
+        lay = QVBoxLayout()
+        lay.setSpacing(9)
+        lay.setContentsMargins(0, 0, 0, 0)
+        parent_layout.addLayout(lay)
+        if not last:
+            parent_layout.addSpacing(16)
+            div = QFrame()
+            div.setObjectName("divider")
+            div.setFrameShape(QFrame.Shape.HLine)
+            div.setFixedHeight(1)
+            parent_layout.addWidget(div)
+        return lay
 
     # ── logo ─────────────────────────────────────────────────────────────────
 
+    def _logo_dir(self) -> str:
+        return os.path.dirname(self._logo_path) if self._logo_path else ""
+
     def _pick_logo(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Choisir un logo", "", IMAGE_FILTER)
+        path = dialogs.open_image(self, self._logo_dir(), IMAGE_FILTER)
         if path:
             self.set_logo(path)
 
@@ -293,31 +280,32 @@ class QrCustomizerPanel(QWidget):
             self.message.emit("Logo illisible : choisissez un fichier PNG, JPG, WEBP, BMP ou GIF.")
             return False
         self._logo_path = path
-        px = px.scaled(self.logo_preview.width() - 12, 72,
-                       Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
-        self.logo_preview.setPixmap(px)
+        dpr = self.logo_preview.devicePixelRatioF()
+        thumb = px.scaled(int((self.logo_preview.width() - 28) * dpr), int(76 * dpr),
+                          Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+        thumb.setDevicePixelRatio(dpr)
+        self.logo_preview.set_logo_pixmap(thumb)
         self.logo_preview.setProperty("hasLogo", True)
-        self._repolish(self.logo_preview)
         self.logo_preview.setToolTip(path)
         self.clear_logo_btn.setEnabled(True)
+        self._sync_logo_enabled()
         self.message.emit("Logo chargé : " + os.path.basename(path))
         self._emit()
         return True
 
     def _clear_logo(self):
         self._logo_path = ""
-        self.logo_preview.setPixmap(QPixmap())
-        self.logo_preview.setText("Glissez une image ici\nou cliquez sur « Choisir… »")
+        self.logo_preview.set_logo_pixmap(None)
         self.logo_preview.setProperty("hasLogo", False)
-        self._repolish(self.logo_preview)
         self.logo_preview.setToolTip("")
         self.clear_logo_btn.setEnabled(False)
+        self._sync_logo_enabled()
         self._emit()
 
-    @staticmethod
-    def _repolish(w):
-        w.style().unpolish(w)
-        w.style().polish(w)
+    def _sync_logo_enabled(self):
+        on = bool(self._logo_path)
+        self.logo_size_row.setEnabled(on)
+        self.logo_opacity_row.setEnabled(on)
 
     # ── état ─────────────────────────────────────────────────────────────────
 
@@ -328,7 +316,7 @@ class QrCustomizerPanel(QWidget):
         self.ec_combo.setCurrentIndex(self.ec_combo.findData(d["ec"]))
         self.fg_color.set_color(d["fg"])
         self.bg_color.set_color(d["bg"])
-        self.module_style.setCurrentIndex(self.module_style.findData(d["style"]))
+        self.module_style.set_key(d["style"])
         self.logo_size_row.set_value(d["logo_pct"])
         self.logo_opacity_row.set_value(d["logo_opacity"])
         self.transparent_bg.setChecked(False)
@@ -347,6 +335,8 @@ class QrCustomizerPanel(QWidget):
         self._emit()
 
     def _emit(self, *_):
+        self.module_style.set_colors(self.fg_color.color(), "#FFFFFF" if self.transparent_bg.isChecked()
+                                     else self.bg_color.color())
         self.options_changed.emit(self.current_options())
 
     def current_options(self) -> dict:
@@ -357,7 +347,7 @@ class QrCustomizerPanel(QWidget):
             "fgColor": self.fg_color.color(),
             "bgColor": self.bg_color.color(),
             "transparentBg": self.transparent_bg.isChecked(),
-            "moduleStyle": self.module_style.currentData(),
+            "moduleStyle": self.module_style.current_key(),
             "logoPath": self._logo_path,
             "logoSizePct": self.logo_size_row.value() / 100,
             "logoOpacity": self.logo_opacity_row.value(),
