@@ -463,7 +463,7 @@ def test_layout_and_dialogs(tmp):
         check(f"dialogue enregistrer non natif ({name})", d.testOption(QFileDialog.Option.DontUseNativeDialog))
         check(f"dialogue enregistrer : thème appliqué ({name})", theme.T["ground"].lower() in d.styleSheet().lower())
         check(f"dialogue enregistrer : filtres PNG/SVG ({name})", d.nameFilters() == list(filters.values()))
-        check(f"dialogue enregistrer : dossier par défaut ({name})", os.path.normpath(d.directory().path()) == os.path.normpath(tmp))
+        check(f"dialogue enregistrer : dossier par défaut ({name})", os.path.samefile(d.directory().path(), tmp))
         check(f"dialogue enregistrer : confirmation d'écrasement active ({name})",
               not d.testOption(QFileDialog.Option.DontConfirmOverwrite))
         check(f"dialogue enregistrer : barre latérale ({name})", len(d.sidebarUrls()) >= 3)
