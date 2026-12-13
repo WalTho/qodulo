@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests automatiques de QR Maker (sans pytest) : python tests/run_tests.py
+"""Tests automatiques de Qodulo (sans pytest) : python tests/run_tests.py
 
 Couvre : constructeurs de contenu (+ analyse inverse), rendu PNG/SVG, décodage
 OpenCV de tous les styles, logo, fond transparent, export de fichiers, raccourcis
@@ -303,7 +303,7 @@ def test_theme(tmp):
     from ui import theme
     from ui.main_window import MainWindow
     cfg = os.path.join(tmp, "cfg")
-    os.environ["QR_MAKER_CONFIG"] = cfg
+    os.environ["QODULO_CONFIG"] = cfg
     theme.forget_theme_choice()
     check("sans choix mémorisé : thème = préférence du système", theme.initial_theme() == theme.os_theme())
     w = MainWindow()
@@ -637,8 +637,8 @@ def test_panel_toggle(tmp):
 
 
 def main():
-    tmp = tempfile.mkdtemp(prefix="qrmaker_test_")
-    os.environ["QR_MAKER_CONFIG"] = os.path.join(tmp, "cfg0")   # jamais le registre de l'utilisateur
+    tmp = tempfile.mkdtemp(prefix="qodulo_test_")
+    os.environ["QODULO_CONFIG"] = os.path.join(tmp, "cfg0")   # jamais le registre de l'utilisateur
     test_builders()
     if cv2 is None:
         skip("rendu/décodage/SVG", "installez opencv-python-headless")

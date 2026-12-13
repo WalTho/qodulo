@@ -2,7 +2,7 @@
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-os.environ.setdefault("QR_MAKER_CONFIG", os.path.join(ROOT, "_cfg_shots"))
+os.environ.setdefault("QODULO_CONFIG", os.path.join(ROOT, "_cfg_shots"))
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import Qt, QTimer
 app = QApplication([])

@@ -241,7 +241,7 @@ def build_event(data: dict) -> str:
         return dt.strftime("%Y%m%d") if all_day else dt.strftime("%Y%m%dT%H%M%S")
 
     key = ";VALUE=DATE" if all_day else ""
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//QR Maker//FR",
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Qodulo//FR",
              "BEGIN:VEVENT", f"SUMMARY:{_esc_text(title)}", f"DTSTART{key}:{fmt(start)}"]
     if end:
         lines.append(f"DTEND{key}:{fmt(end)}")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QR Maker : application PyQt6 de génération de QR codes."""
+"""Qodulo : application PyQt6 de génération de QR codes."""
 
 import os
 import sys
@@ -30,11 +30,11 @@ def main():
     if sys.platform == "win32":  # icône de la barre des tâches propre à l'app
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("QRMaker.App")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Qodulo.App")
         except Exception:
             pass
     app = QApplication(sys.argv)
-    app.setApplicationName("QR Maker")
+    app.setApplicationName("Qodulo")
     app.setApplicationVersion(APP_VERSION)
     app.setWindowIcon(app_icon())
     sys.excepthook = _excepthook

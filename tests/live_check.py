@@ -4,7 +4,7 @@ avec la police embarquée, le thème initial (préférence système) et enregist
 python tests/live_check.py <dossier de sortie>"""
 import os, sys, tempfile
 os.environ.pop("QT_QPA_PLATFORM", None)
-os.environ.setdefault("QR_MAKER_CONFIG", tempfile.mkdtemp(prefix="qrm_live_"))
+os.environ.setdefault("QODULO_CONFIG", tempfile.mkdtemp(prefix="qrm_live_"))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from PyQt6.QtWidgets import QApplication, QStyle, QLineEdit

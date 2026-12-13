@@ -1,4 +1,4 @@
-"""Boîtes de dialogue de fichiers de QR Maker.
+"""Boîtes de dialogue de fichiers de Qodulo.
 
 Les dialogues natifs de Windows ignorent le thème de l'application ; on utilise donc le dialogue Qt
 (`DontUseNativeDialog`) habillé avec les couleurs du thème courant (clair et sombre), en gardant :

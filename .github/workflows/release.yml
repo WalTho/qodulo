@@ -33,7 +33,7 @@ jobs:
         run: python tests/run_tests.py
       - name: Build executable
         run: >
-          pyinstaller --noconfirm --noconsole --name "QR Maker"
+          pyinstaller --noconfirm --noconsole --name "Qodulo"
           --icon assets/icon.ico --paths . --add-data "assets;assets"
           --distpath build_out/dist --workpath build_out/work
           main.py
@@ -42,14 +42,14 @@ jobs:
         run: |
           $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
           New-Item -ItemType Directory -Force release | Out-Null
-          Compress-Archive -Path "build_out/dist/QR Maker" -DestinationPath "release/QR-Maker-$v-windows.zip"
-          git archive --format=zip --prefix="qr_maker-$v/" -o "release/qr_maker-$v-source.zip" HEAD
+          Compress-Archive -Path "build_out/dist/Qodulo" -DestinationPath "release/Qodulo-$v-windows.zip"
+          git archive --format=zip --prefix="qodulo-$v/" -o "release/qodulo-$v-source.zip" HEAD
           Push-Location release
           Get-FileHash *.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt
           Pop-Location
       - uses: actions/upload-artifact@v4
         with:
-          name: qr-maker-release
+          name: qodulo-release
           path: release/*
 
   publish:
@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: qr-maker-release
+          name: qodulo-release
           path: release
       - name: Create GitHub release
         env:
@@ -68,6 +68,6 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" release/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "QR Maker $GITHUB_REF_NAME" \
+            --title "Qodulo $GITHUB_REF_NAME" \
             --generate-notes \
-            --notes "**Windows** : téléchargez \`QR-Maker-*-windows.zip\`, décompressez le dossier entier, puis lancez \`QR Maker.exe\` (aucune installation, 100 % hors ligne). **Autres systèmes** : lancez depuis le code source (\`python main.py\`, voir le README). Les sommes de contrôle SHA-256 sont dans \`SHA256SUMS.txt\`."
+            --notes "**Windows** : téléchargez \`Qodulo-*-windows.zip\`, décompressez le dossier entier, puis lancez \`Qodulo.exe\` (aucune installation, 100 % hors ligne). **Autres systèmes** : lancez depuis le code source (\`python main.py\`, voir le README). Les sommes de contrôle SHA-256 sont dans \`SHA256SUMS.txt\`."
