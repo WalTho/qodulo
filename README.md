@@ -5,6 +5,8 @@
 **Des QR codes qui vous ressemblent.**
 *Offline desktop QR code generator: 8 content types, custom styles, central logo, PNG and SVG export.*
 
+[![CI](https://github.com/WalTho/qr_maker/actions/workflows/ci.yml/badge.svg)](https://github.com/WalTho/qr_maker/actions/workflows/ci.yml)
+[![Dernière version](https://img.shields.io/github/v/release/WalTho/qr_maker?style=flat-square&color=b08d57&label=version)](https://github.com/WalTho/qr_maker/releases/latest)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![PyQt6](https://img.shields.io/badge/PyQt6-GUI-41CD52?style=flat-square&logo=qt&logoColor=white)
 ![Hors ligne](https://img.shields.io/badge/100%25-hors%20ligne-b08d57?style=flat-square)
@@ -36,7 +38,17 @@ le mot de passe WiFi, la carte de visite ou le lien d'un client ne quittent jama
 | **Thème sombre** | **Fenêtre étroite** |
 | <img src="docs/screenshots/04-dark.png" alt="Thème sombre" width="420"> | <img src="docs/screenshots/05-narrow.png" alt="Fenêtre étroite" width="420"> |
 
-## Installation
+## Télécharger
+
+La [dernière version](https://github.com/WalTho/qr_maker/releases/latest) contient, pour chaque publication :
+
+- **`QR-Maker-…-windows.zip`** : l'application prête à l'emploi. Décompressez le dossier entier, lancez `QR Maker.exe`. Aucune installation, aucune connexion.
+- **`qr_maker-…-source.zip`** : le code source.
+- **`SHA256SUMS.txt`** : les sommes de contrôle pour vérifier vos téléchargements.
+
+Sur macOS et Linux, lancez l'application depuis le code source (ci-dessous).
+
+## Installation depuis le code source
 
 ```bash
 git clone https://github.com/WalTho/qr_maker.git
