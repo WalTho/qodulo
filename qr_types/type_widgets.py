@@ -1,40 +1,73 @@
 """Formulaires de saisie pour chaque type de QR code."""
 
 from PyQt6.QtWidgets import (
-    QWidget, QFormLayout, QLineEdit, QTextEdit, QComboBox, QCheckBox,
-    QHBoxLayout, QSizePolicy
+    QWidget, QGridLayout, QLabel, QLineEdit, QTextEdit, QComboBox
 )
 from PyQt6.QtCore import pyqtSignal, Qt
+
+from ui.widgets import SoftCombo, Switch
 
 
 class BaseTypeWidget(QWidget):
     """Base : chaque sous-classe déclare ses champs dans ``self._fields``
-    (clé -> widget) ; get/set/clear sont génériques."""
+    (clé -> widget) ; get/set/clear sont génériques. Disposition en grille :
+    libellé au-dessus du champ, deux champs courts possibles sur une même ligne."""
     data_changed = pyqtSignal()
 
     def __init__(self):
         super().__init__()
+        self.setObjectName("typeForm")
         self._fields: dict[str, QWidget] = {}
-        self._form = QFormLayout(self)
-        self._form.setContentsMargins(0, 0, 0, 0)
-        self._form.setHorizontalSpacing(12)
-        self._form.setVerticalSpacing(10)
-        self._form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        self._form.setLabelAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop)
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setHorizontalSpacing(12)
+        self._grid.setVerticalSpacing(5)
+        self._grid.setColumnStretch(0, 1)
+        self._grid.setColumnStretch(1, 1)
+        self._row = 0
+        self._pending_half = None  # (colonne libre) quand une moitié de ligne est ouverte
 
     # -- fabriques ----------------------------------------------------------
-    def _add(self, key: str, label: str, widget: QWidget, tip: str = "") -> QWidget:
+    def _add(self, key: str, label: str, widget: QWidget, tip: str = "", half: bool = False) -> QWidget:
         if tip:
             widget.setToolTip(tip)
         self._fields[key] = widget
-        self._form.addRow(label, widget)
+        lbl = QLabel(label)
+        lbl.setBuddy(widget)
+        if half:
+            if self._pending_half is None:
+                self._grid.addWidget(lbl, self._row, 0)
+                self._grid.addWidget(widget, self._row + 1, 0)
+                self._pending_half = 1
+            else:
+                self._grid.addWidget(lbl, self._row, 1)
+                self._grid.addWidget(widget, self._row + 1, 1)
+                self._pending_half = None
+                self._row += 3
+        else:
+            self._flush_half()
+            self._grid.addWidget(lbl, self._row, 0, 1, 2)
+            self._grid.addWidget(widget, self._row + 1, 0, 1, 2)
+            self._row += 3
+        for r in range(2, self._row + 3, 3):
+            self._grid.setRowMinimumHeight(r, 10)
         return widget
 
-    def _line(self, key, label, placeholder="", tip=""):
+    def _flush_half(self):
+        if self._pending_half is not None:
+            self._pending_half = None
+            self._row += 3
+
+    def _add_raw(self, widget: QWidget):
+        self._flush_half()
+        self._grid.addWidget(widget, self._row, 0, 1, 2)
+        self._row += 1
+
+    def _line(self, key, label, placeholder="", tip="", half=False):
         w = QLineEdit()
         w.setPlaceholderText(placeholder)
         w.textChanged.connect(self.data_changed)
-        return self._add(key, label, w, tip)
+        return self._add(key, label, w, tip, half)
 
     def _text(self, key, label, placeholder="", tip="", min_h=70, max_h=140):
         w = QTextEdit()
@@ -47,7 +80,7 @@ class BaseTypeWidget(QWidget):
         return self._add(key, label, w, tip)
 
     def _combo(self, key, label, items, tip=""):
-        w = QComboBox()
+        w = SoftCombo()
         w.addItems(items)
         w.currentTextChanged.connect(self.data_changed)
         return self._add(key, label, w, tip)
@@ -137,11 +170,15 @@ class VCardWidget(BaseTypeWidget):
         ("country",    "Pays"),
     ]
 
+    FULL = ("website", "street")
+    PLACEHOLDERS = {"firstName": "Camille", "lastName": "Martin", "phone": "+33 6 12 34 56 78",
+                    "email": "camille@exemple.fr", "website": "https://exemple.fr"}
+
     def __init__(self):
         super().__init__()
         for key, label in self.FIELDS:
             tip = "Prénom ou nom requis." if key in ("firstName", "lastName") else "Facultatif."
-            self._line(key, label, tip=tip)
+            self._line(key, label, self.PLACEHOLDERS.get(key, ""), tip=tip, half=key not in self.FULL)
 
 
 class WifiWidget(BaseTypeWidget):
@@ -152,14 +189,19 @@ class WifiWidget(BaseTypeWidget):
         self._line("ssid", "SSID", "Nom du réseau", "Nom exact du réseau WiFi (casse comprise).")
         self.password = self._line("password", "Mot de passe", "8 à 63 caractères (WPA)")
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.show_pwd = QCheckBox("Afficher le mot de passe")
-        self.show_pwd.toggled.connect(
-            lambda on: self.password.setEchoMode(
-                QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password))
-        self._form.addRow("", self.show_pwd)
+        self.password.setProperty("masked", True)  # police système pour les puces (absentes de Figtree)
+        self.show_pwd = Switch("Afficher le mot de passe")
+        self.show_pwd.toggled.connect(self._toggle_pwd)
+        self._add_raw(self.show_pwd)
         self._combo("encryption", "Sécurité", self.ENCRYPTIONS,
                     "WPA couvre WPA2/WPA3 ; « nopass » = réseau ouvert, sans mot de passe.")
         self._fields["encryption"].currentTextChanged.connect(self._sync_enabled)
+
+    def _toggle_pwd(self, on: bool):
+        self.password.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password)
+        self.password.setProperty("masked", not on)
+        self.password.style().unpolish(self.password)
+        self.password.style().polish(self.password)
 
     def _sync_enabled(self, enc):
         self.password.setEnabled(enc != "nopass")

@@ -28,6 +28,7 @@ EC_LEVELS = {"L": ERROR_CORRECT_L, "M": ERROR_CORRECT_M,
              "Q": ERROR_CORRECT_Q, "H": ERROR_CORRECT_H}
 
 MAX_LOGO_PCT = 0.30
+RESAMPLE = Image.BOX
 
 
 class QrRenderError(Exception):
@@ -236,31 +237,34 @@ def build_shapes(matrix, margin, modules, style, skip=None):
         for r, c, n in _runs(cells):
             shapes.append(("rect", c, r, n, 1))
 
+    # Les trois repères carrés restent pleins dans TOUS les styles (lisibilité du scan).
+    finder = {rc for rc in dark if _in_finder(rc[0], rc[1], margin, modules)}
+    square_runs(finder)
+    body = dark - finder
+
     if style == "square":
-        square_runs(dark)
+        square_runs(body)
     elif style == "gapped-square":
-        d = 0.1
-        for r, c in sorted(dark):
+        d = 0.06
+        for r, c in sorted(body):
             shapes.append(("rect", c + d, r + d, 1 - 2 * d, 1 - 2 * d))
     elif style == "circle":
-        for r, c in sorted(dark):
+        for r, c in sorted(body):
             shapes.append(("circle", c + .5, r + .5, .5))
     elif style == "rounded":
-        for r, c in sorted(dark):
-            up, dn = (r - 1, c) in dark, (r + 1, c) in dark
-            lf, rt = (r, c - 1) in dark, (r, c + 1) in dark
+        for r, c in sorted(body):
+            up, dn = (r - 1, c) in body, (r + 1, c) in body
+            lf, rt = (r, c - 1) in body, (r, c + 1) in body
             corners = (not up and not lf, not up and not rt, not dn and not rt, not dn and not lf)
             if any(corners):
                 shapes.append(("rrect", c, r, 1, 1, .5, corners))
             else:
                 shapes.append(("rect", c, r, 1, 1))
-    else:  # horizontal / vertical : repères carrés, reste en barres jointes
-        finder = {(r, c) for (r, c) in dark if _in_finder(r, c, margin, modules)}
-        square_runs(finder)
+    else:  # horizontal / vertical : barres jointes
         vertical = style == "vertical"
         t = BAR_THICKNESS
         o = (1 - t) / 2
-        for r, c, n in _runs(dark - finder, vertical):
+        for r, c, n in _runs(body, vertical):
             if vertical:
                 shapes.append(("rrect", c + o, r, t, n, t / 2, (True,) * 4))
             else:
@@ -301,7 +305,7 @@ def render_qr(options: dict) -> QrResult:
         else:
             _, x, y, w, h, rad, corners = sh
             _rrect(d, x * k, y * k, (x + w) * k, (y + h) * k, rad * k, corners)
-    mask = mask.resize((size, size), Image.LANCZOS)  # 255 = module
+    mask = mask.resize((size, size), RESAMPLE)  # 255 = module
 
     fg_layer = Image.new("RGBA", (size, size), p.fg + (255,))
     fg_layer.putalpha(mask)
